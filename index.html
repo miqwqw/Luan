@@ -70,11 +70,13 @@ const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v
 const idb=()=>new Promise((r,j)=>{const q=indexedDB.open('luan-epub',2);q.onupgradeneeded=()=>{const d=q.result;['k','books','files'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n)})};q.onsuccess=()=>r(q.result);q.onerror=j});
 const dbx=async(s,m,f)=>{try{const d=await idb();return await new Promise(r=>{const t=d.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>r(q&&q.result);t.onerror=t.onabort=()=>r()})}catch(e){}};
 const dbg=(k,s='k')=>dbx(s,'readonly',o=>o.get(k)),dbs=(k,v,s='k')=>dbx(s,'readwrite',o=>{o.put(v,k)}),dbd=(k,s)=>dbx(s,'readwrite',o=>{o.delete(k)}),dba=s=>dbx(s,'readonly',o=>o.getAll());
-const TH=[['#ffffff','#222'],['#efe6d0','#3a3226'],['#d0ccc0','#2b2b2b'],['#2b2b2b','#d0d0d0'],['#000000','#bdbdbd'],['#2d4845','#d9dedb'],['#eeeadb','#333'],['#eeeeee','#222']];
+const TH=[['#ffffff','#222'],['#efe6d0','#3a3226'],['#d0ccc0','#2b2b2b'],['#2b2b2b','#b8b8b8'],['#000000','#a9a9a9'],['#2d4845','#bcc4c0'],['#eeeadb','#333'],['#eeeeee','#222']];
 const isFS=()=>document.fullscreenElement||document.webkitFullscreenElement;
 function enterFS(){const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(f)try{const r=f.call(e,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(x){}}
 function exitFS(){const f=document.exitFullscreen||document.webkitExitFullscreen;if(f)try{f.call(document)}catch(x){}}
-function fsTry(){if(S.fs&&!isFS())enterFS()}
+function lockOri(){try{const o=screen.orientation;if(o&&o.lock)o.lock('portrait').catch(()=>{})}catch(e){}}
+function fsTry(){lockOri();if(S.fs&&!isFS())enterFS()}
+document.addEventListener('fullscreenchange',lockOri);lockOri();
 const S=Object.assign({sort:'recent',view:'card',fs:1,th:5,br:100,font:'ridi',sz:4,ls:3,ps:3,w:6,al:'orig',tm:2,bm:2,ml:0,mr:0,keep:0},JSON.parse(LS.g('luan.set')||'{}'));
 const FF={ridi:'"RIDIBatang","리디바탕","Ridibatang","Noto Serif KR","Nanum Myeongjo","Batang","AppleMyungjo",serif',myeong:'"Noto Serif KR","Nanum Myeongjo","Batang","AppleMyungjo",serif',gothic:'"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif'};
 let B=null,bl={},tok=0,FU=null,LSel='';
