@@ -135,8 +135,10 @@ async function show(i,pos){i=Math.max(0,Math.min(B.sp.length-1,i));const my=++to
  if(my!=tok)return;B.i=i;B.pos=pos;B.pg=0;B.n=1;B.settled=0;fr.srcdoc=h}
 /* ---------- layout ---------- */
 fr.onload=()=>{if(!B||B.i==null)return;const d=fr.contentDocument;if(!d||!d.body)return;hook(d);layout()};
+function sizeFr(){const vw=document.documentElement.clientWidth,w=Math.min(vw,980);
+ fr.style.maxWidth='none';fr.style.transform='none';fr.style.width=w+'px';fr.style.left=Math.floor((vw-w)/2)+'px'}
 function layout(){
- const d=fr.contentDocument;if(!d||!d.body)return;const th=TH[S.th],W=fr.clientWidth,H=fr.clientHeight;
+ const d=fr.contentDocument;if(!d||!d.body)return;sizeFr();const th=TH[S.th],W=fr.clientWidth,H=fr.clientHeight;
  const side=Math.round(W*(3+(6-S.w)*3.5)/100),T=10+S.tm*10,Bm=10+S.bm*10,px=14+(S.sz-1)*2,lh=(1.3+(S.ls-1)*.15).toFixed(2);
  const els='body,body p,body div,body span,body li,body h1,body h2,body h3,body h4,body h5,body h6,body td,body th,body blockquote,body em,body strong,body b,body i';
  const css=(FU?'@font-face{font-family:"RIDIBatang";src:url('+FU+')}':'')+
