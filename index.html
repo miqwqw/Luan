@@ -54,7 +54,7 @@ button,select,input{font:inherit}
 #rsi{max-height:42vh;max-width:70%;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.5);margin-bottom:12px}
 #rst{font-weight:700;font-size:17px;line-height:1.35}#rsa{font-size:13px;opacity:.75;margin-top:2px}#rsw{font-size:12px;opacity:.6;margin:6px 0 14px}
 #rsc .b{display:block;width:100%}#rsx{background:none;border:0;color:#b9c8c4;font-size:14px;padding:12px;margin-top:4px}
-</style></head><body>
+#evlog{position:fixed;left:8px;right:8px;top:8px;background:rgba(0,0,0,.85);color:#9fffb0;font:12px/1.55 monospace;padding:10px 12px;border-radius:10px;z-index:80;display:none;pointer-events:none;white-space:pre-wrap}</style></head><body>
 <div id="sh"><div id="sht"><b>내 책장</b><span id="shc"></span>
 <select id="sso"><option value="read">최근 읽은순</option><option value="recent">최근 다운로드순</option><option value="size">크기순</option><option value="author">작가 가나다순</option><option value="title">제목 가나다순</option></select>
 <select id="svw"><option value="card">카드보기</option><option value="list">리스트보기</option></select>
@@ -65,7 +65,7 @@ button,select,input{font:inherit}
 <div id="dt"><div id="dth"><button id="dtb">← 책장</button></div><div id="dtc"><img id="dti" alt=""><h2 id="dtt"></h2><p id="dta"></p>
 <button class="b" id="dtr">이어읽기</button> <button class="b" id="dtf" style="background:#3b5a56">처음부터</button><div id="dtl"></div></div></div>
 <div id="rd"><iframe id="fr" sandbox="allow-same-origin"></iframe></div>
-<div id="dim"></div><div id="toast">한 번 더 누르면 종료돼</div>
+<div id="dim"></div><div id="evlog"></div><div id="toast">한 번 더 누르면 종료돼</div>
 <div class="bar" id="tb"><button id="bo">📂</button><span id="tt"></span><button id="bm">🔊</button><button id="bf">⛶</button></div>
 <div class="bar" id="bb"><input type="range" id="sl" min="0" max="1000" value="0"><div id="inf"></div><div id="bbt"><button id="bt">목차</button><button id="bs">Aa 글씨</button><button id="by">오타수정</button></div></div>
 <div class="pn" id="toc"></div>
@@ -84,7 +84,7 @@ function exitFS(){const f=document.exitFullscreen||document.webkitExitFullscreen
 function lockOri(){try{const o=screen.orientation;if(o&&o.lock)o.lock('portrait').catch(()=>{})}catch(e){}}
 function fsTry(){lockOri();if(S.fs&&!isFS())enterFS()}
 document.addEventListener('fullscreenchange',lockOri);lockOri();
-const S=Object.assign({sort:'recent',view:'card',fs:1,th:5,br:100,font:'ridi',sz:4,ls:3,ps:3,w:6,al:'orig',tm:2,bm:2,ml:0,mr:0,snd:1,kt:0,keep:0},JSON.parse(LS.g('luan.set')||'{}'));
+const S=Object.assign({sort:'recent',view:'card',fs:1,th:5,br:100,font:'ridi',sz:4,ls:3,ps:3,w:6,al:'orig',tm:2,bm:2,ml:0,mr:0,snd:1,kt:0,keep:0},JSON.parse(LS.g('luan.set')||'{}'));S.kt=0;
 const FF={ridi:'"RIDIBatang","리디바탕","Ridibatang","Noto Serif KR","Nanum Myeongjo","Batang","AppleMyungjo",serif',myeong:'"Noto Serif KR","Nanum Myeongjo","Batang","AppleMyungjo",serif',gothic:'"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif'};
 let B=null,bl={},tok=0,FU=null,LSel='';
 const dec=d=>new TextDecoder().decode(d);
@@ -213,8 +213,9 @@ function ui(){const cc=B.cc,t=cc.cum[cc.kids.length]||1,w=Math.min(1,(cc.cum[B.a
 $('#sl').onchange=e=>show(B.i,Math.min(.999,e.target.value/1000));
 const sel=d=>((d.getSelection()||'')+'').trim();
 function hook(d){
+ ['keydown','wheel','pointerdown','pointerup','pointercancel'].forEach(t=>d.addEventListener(t,evl,true));
  const sc0=d.scrollingElement;d.addEventListener('scroll',()=>{if(!B||B.W==null||B.pg==null)return;const x=B.pg*B.W;if(Math.abs(sc0.scrollLeft-x)>1||sc0.scrollTop!==0){sc0.scrollLeft=x;sc0.scrollTop=0}});
- d.addEventListener('click',e=>{fsTry();if(openP()){closeP();return}
+ d.addEventListener('click',e=>{if(S.kt)return;fsTry();if(openP()){closeP();return}
   const a=e.target.closest&&e.target.closest('a[href]');
   if(a){e.preventDefault();const h=a.getAttribute('href')||'';
    if(h[0]=='#'){const f=h.slice(1);if(d.getElementById(f)){B.pos=f;layout()}else show(B.i,f)}else if(!/^(https?|mailto):/i.test(h)){const i=B.sp.indexOf(res(B.sp[B.i],h));if(i>=0)show(i,h.split('#')[1]||0)}return}
@@ -222,10 +223,10 @@ function hook(d){
   if(ca){clip(ca.getAttribute('data-lsrc'));return}
   if(sel(d))return;const x=e.clientX/fr.clientWidth;x>=.3&&x<=.7?document.body.classList.toggle('show'):next()});
  let tx=0;d.addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
- d.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>60&&!sel(d))if(dx<0)next()},{passive:true});
+ d.addEventListener('touchend',e=>{if(S.kt)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>60&&!sel(d))if(dx<0)next()},{passive:true});
  d.addEventListener('selectionchange',()=>{const t=sel(d);if(t)LSel=t});d.addEventListener('keydown',key)}
 function key(e){if(!B||e.ctrlKey||e.metaKey||e.altKey)return;
- if(S.kt){toast('키: '+e.key+' / '+e.code+' / '+e.keyCode);e.preventDefault();return}
+ if(S.kt)return;
  if($('#rd').style.display!='block')return;
  const k=e.key;
  if(openP()){if(/^(Enter|Escape)$/.test(k)){closeP();e.preventDefault()}return}
@@ -233,6 +234,16 @@ function key(e){if(!B||e.ctrlKey||e.metaKey||e.altKey)return;
  else if(/^(ArrowLeft|ArrowUp|PageUp|MediaTrackPrevious)$/.test(k)){prev();e.preventDefault()}
  else if(/^(Enter|MediaPlayPause|Escape)$/.test(k)){document.body.classList.toggle('show');e.preventDefault()}}
 addEventListener('keydown',key);addEventListener('resize',()=>{if(B&&B.i!=null&&$('#rd').style.display=='block')apply()});
+/* ---------- remote check ---------- */
+let EV=[],PD=null;
+function logEv(m){EV.push(m);if(EV.length>11)EV.shift();$('#evlog').textContent='리모컨 확인 중 — 버튼을 하나씩 눌러봐\n(끄려면 설정에서 체크 해제)\n'+EV.join('\n')}
+function evl(e){if(!S.kt)return;const t=e.type,xy=' x='+(e.clientX|0)+' y='+(e.clientY|0);
+ if(t=='keydown')logEv('KEY    '+e.key+'  ('+e.code+')');
+ else if(t=='wheel')logEv('WHEEL  dx='+(e.deltaX|0)+' dy='+(e.deltaY|0));
+ else if(t=='pointerdown'){PD={x:e.clientX,y:e.clientY};logEv('DOWN   '+e.pointerType+xy)}
+ else if(t=='pointercancel')logEv('CANCEL '+e.pointerType);
+ else if(t=='pointerup'){let m='UP     '+e.pointerType+xy;if(PD){const dx=e.clientX-PD.x,dy=e.clientY-PD.y;if(Math.abs(dx)+Math.abs(dy)>30)m+='  SWIPE dx='+(dx|0)+' dy='+(dy|0)}logEv(m)}}
+['keydown','wheel','pointerdown','pointerup','pointercancel'].forEach(t=>document.addEventListener(t,evl,true));
 /* ---------- sound ---------- */
 let BG=null,BGp='',SFX=new Set(),CL={};
 function pauseBG(){if(BG)BG.pause()}
@@ -266,7 +277,7 @@ function buildSet(){const p=$('#set');
  ROWS.map(r=>'<div class="rw"><b>'+r[1]+'<small id="v'+r[0]+'"></small></b><div class="st"><button data-k="'+r[0]+'" data-d="-1">−</button><button data-k="'+r[0]+'" data-d="1">+</button></div></div>').join('')+
  '<div class="rw"><b>문단 정렬</b><select id="al"><option value="orig">원본</option><option value="justify">양쪽 정렬</option><option value="left">왼쪽 정렬</option></select></div>'+
  '<div class="rw"><b>책 글자색 유지</b><input type="checkbox" id="kp"></div>'+
- '<div class="rw"><b>리모컨 버튼 확인<small>켜고 버튼을 누르면 키 이름이 떠</small></b><input type="checkbox" id="kt"></div>';
+ '<div class="rw"><b>리모컨 버튼 확인<small>켜고 리모컨 버튼을 눌러봐</small></b><input type="checkbox" id="kt"></div>';
  const sync=()=>{p.querySelectorAll('#ths i').forEach(i=>i.classList.toggle('on',+i.dataset.i==S.th));
   ROWS.forEach(r=>{$('#v'+r[0]).textContent=S[r[0]];p.querySelectorAll('[data-k='+r[0]+']').forEach(b=>b.disabled=S[r[0]]+ +b.dataset.d<r[2]||S[r[0]]+ +b.dataset.d>r[3])});
   $('#ft').value=S.font;$('#al').value=S.al;$('#kp').checked=!!S.keep;$('#kt').checked=!!S.kt;LS.s('luan.set',JSON.stringify(S));skin()};
@@ -274,7 +285,7 @@ function buildSet(){const p=$('#set');
  p.querySelectorAll('#ths i').forEach(i=>i.onclick=()=>{S.th=+i.dataset.i;ch()});
  p.querySelectorAll('.st button').forEach(b=>b.onclick=()=>{S[b.dataset.k]+= +b.dataset.d;ch()});
  $('#br').oninput=e=>{S.br=+e.target.value;sync()};$('#ft').onchange=e=>{S.font=e.target.value;ch()};
- $('#al').onchange=e=>{S.al=e.target.value;ch()};$('#kt').onchange=e=>{S.kt=e.target.checked?1:0;sync()};$('#kp').onchange=e=>{S.keep=e.target.checked?1:0;ch()};
+ $('#al').onchange=e=>{S.al=e.target.value;ch()};$('#kt').onchange=e=>{S.kt=e.target.checked?1:0;sync();$('#evlog').style.display=S.kt?'block':'none';if(S.kt){EV=[];logEv('(여기에 리모컨 신호가 떠)')}};$('#kp').onchange=e=>{S.keep=e.target.checked?1:0;ch()};
  $('#fb').onclick=()=>$('#ff').click();
  $('#ff').onchange=async e=>{const f=e.target.files[0];if(!f)return;dbs('font',f);setFont(f);S.font='ridi';ch()};sync()}
 function setFont(f){if(FU)URL.revokeObjectURL(FU);FU=URL.createObjectURL(f)}
