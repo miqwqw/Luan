@@ -54,7 +54,7 @@ button,select,input{font:inherit}
 #rsi{max-height:42vh;max-width:70%;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.5);margin-bottom:12px}
 #rst{font-weight:700;font-size:17px;line-height:1.35}#rsa{font-size:13px;opacity:.75;margin-top:2px}#rsw{font-size:12px;opacity:.6;margin:6px 0 14px}
 #rsc .b{display:block;width:100%}#rsx{background:none;border:0;color:#b9c8c4;font-size:14px;padding:12px;margin-top:4px}
-#evlog{position:fixed;left:8px;right:8px;top:8px;background:rgba(0,0,0,.85);color:#9fffb0;font:12px/1.55 monospace;padding:10px 12px;border-radius:10px;z-index:80;display:none;pointer-events:none;white-space:pre-wrap}</style></head><body>
+</style></head><body>
 <div id="sh"><div id="sht"><b>내 책장</b><span id="shc"></span>
 <select id="sso"><option value="read">최근 읽은순</option><option value="recent">최근 다운로드순</option><option value="size">크기순</option><option value="author">작가 가나다순</option><option value="title">제목 가나다순</option></select>
 <select id="svw"><option value="card">카드보기</option><option value="list">리스트보기</option></select>
@@ -65,8 +65,8 @@ button,select,input{font:inherit}
 <div id="dt"><div id="dth"><button id="dtb">← 책장</button></div><div id="dtc"><img id="dti" alt=""><h2 id="dtt"></h2><p id="dta"></p>
 <button class="b" id="dtr">이어읽기</button> <button class="b" id="dtf" style="background:#3b5a56">처음부터</button><div id="dtl"></div></div></div>
 <div id="rd"><iframe id="fr" sandbox="allow-same-origin"></iframe></div>
-<div id="dim"></div><div id="evlog"></div><div id="toast">한 번 더 누르면 종료돼</div>
-<div class="bar" id="tb"><button id="bo">📂</button><span id="tt"></span><button id="bm">🔊</button><button id="bf">⛶</button></div>
+<div id="dim"></div><div id="toast">한 번 더 누르면 종료돼</div>
+<div class="bar" id="tb"><button id="bo">📂</button><span id="tt"></span><button id="bf">⛶</button></div>
 <div class="bar" id="bb"><input type="range" id="sl" min="0" max="1000" value="0"><div id="inf"></div><div id="bbt"><button id="bt">목차</button><button id="bs">Aa 글씨</button><button id="by">오타수정</button></div></div>
 <div class="pn" id="toc"></div>
 <div class="pn" id="set"></div>
@@ -84,7 +84,9 @@ function exitFS(){const f=document.exitFullscreen||document.webkitExitFullscreen
 function lockOri(){try{const o=screen.orientation;if(o&&o.lock)o.lock('portrait').catch(()=>{})}catch(e){}}
 function fsTry(){lockOri();if(S.fs&&!isFS())enterFS()}
 document.addEventListener('fullscreenchange',lockOri);lockOri();
-const S=Object.assign({sort:'recent',view:'card',fs:1,th:5,br:100,font:'ridi',sz:4,ls:3,ps:3,w:6,al:'orig',tm:2,bm:2,ml:0,mr:0,snd:1,kt:0,keep:0},JSON.parse(LS.g('luan.set')||'{}'));S.kt=0;
+try{screen.orientation.addEventListener('change',lockOri)}catch(e){}
+addEventListener('resize',lockOri);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lockOri()});
+const S=Object.assign({sort:'recent',view:'card',fs:1,th:5,br:100,font:'ridi',sz:4,ls:3,ps:3,w:6,al:'orig',tm:2,bm:2,ml:0,mr:0,keep:0},JSON.parse(LS.g('luan.set')||'{}'));
 const FF={ridi:'"RIDIBatang","리디바탕","Ridibatang","Noto Serif KR","Nanum Myeongjo","Batang","AppleMyungjo",serif',myeong:'"Noto Serif KR","Nanum Myeongjo","Batang","AppleMyungjo",serif',gothic:'"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif'};
 let B=null,bl={},tok=0,FU=null,LSel='';
 const dec=d=>new TextDecoder().decode(d);
@@ -135,11 +137,7 @@ async function build(i){
  for(const l of d.querySelectorAll('link[rel~=stylesheet]')){const h=res(p,l.getAttribute('href'));
   if(B.css[h]==null){const b=await B.z.get(h);B.css[h]=b?await fixCss(dec(b),h):''}
   if(B.css[h]){const s=d.createElement('style');s.textContent=B.css[h];l.replaceWith(s)}else l.remove()}
- d.querySelectorAll('audio').forEach(x=>{const so=x.querySelector('source'),sv=x.getAttribute('src')||(so&&so.getAttribute('src'));
-  if(sv&&!/^(https?:|data:)/i.test(sv)){x.setAttribute('data-lsrc',res(p,sv));x.setAttribute('data-lloop',x.hasAttribute('loop')?'1':'')}
-  x.removeAttribute('src');x.removeAttribute('autoplay');x.removeAttribute('controls');x.setAttribute('preload','none');x.querySelectorAll('source').forEach(z=>z.remove())});
- d.querySelectorAll('video').forEach(x=>{if(x.hasAttribute('controls'))x.setAttribute('preload','none');else x.remove()});
- const lb=d.querySelector('audio[data-lloop="1"][data-lsrc]'),bgmP=lb?lb.getAttribute('data-lsrc'):'';
+ d.querySelectorAll('audio,video').forEach(x=>{if(x.hasAttribute('controls'))x.setAttribute('preload','none');else x.remove()});
  d.querySelectorAll('[contenteditable],[autofocus]').forEach(x=>{x.removeAttribute('contenteditable');x.removeAttribute('autofocus')});
  for(const s of d.querySelectorAll('style'))s.textContent=await fixCss(s.textContent,p);
  for(const e of d.querySelectorAll('[src],[poster],image,[style*="url"]')){
@@ -150,10 +148,12 @@ async function build(i){
  if(R.length&&d.body){const w=d.createTreeWalker(d.body,4);let n;while(n=w.nextNode()){let v=n.nodeValue;for(const r of R)if(v.includes(r.f))v=v.split(r.f).join(r.t);n.nodeValue=v}}
  const op=e=>e.cloneNode(false).outerHTML.replace(/<\/[^>]*>$/,''),chn=[d.body];let c=d.body;
  for(;;){const el=[...c.children];if(el.length!=1||[...c.childNodes].some(n=>n.nodeType==3&&n.nodeValue.trim())||/^(img|svg|table|ul|ol|pre|p|h[1-6]|blockquote)$/i.test(el[0].localName))break;c=el[0];chn.push(c)}
- const kids=[],cum=[0];
+ const kids=[],cum=[0];let lastT=false;
  for(const n of c.childNodes){if(n.nodeType==1){kids.push(n.outerHTML);cum.push(cum[cum.length-1]+Math.max(1,n.textContent.length)+((/^(img|svg)$/i.test(n.localName)||n.querySelector('img,svg,image'))?400:0))}
-  else if(n.nodeType==3){kids.push(n.nodeValue.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'));cum.push(cum[cum.length-1]+n.nodeValue.trim().length)}}
- return{bgm:bgmP,hs:d.head.outerHTML,ho:op(d.documentElement),pre:chn.map(op).join(''),post:chn.slice().reverse().map(e=>'</'+e.localName+'>').join(''),kids,cum}}
+  else if(n.nodeType==3){const tx=n.nodeValue.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),tl=n.nodeValue.trim().length;
+   if(lastT){kids[kids.length-1]+=tx;cum[cum.length-1]+=tl}else{kids.push(tx);cum.push(cum[cum.length-1]+tl)}}
+  lastT=n.nodeType==3?true:(n.nodeType==1?false:lastT)}
+ return{depth:chn.length-1,hs:d.head.outerHTML,ho:op(d.documentElement),pre:chn.map(op).join(''),post:chn.slice().reverse().map(e=>'</'+e.localName+'>').join(''),kids,cum}}
 function winHtml(cc,a,b){const hd=cc.hs.replace(/^(<head[^>]*>)/,'$1<style>html,body{background:'+TH[S.th][0]+'}</style>');
  return'<!DOCTYPE html>'+cc.ho+hd+cc.pre+cc.kids.slice(a,b).join('')+cc.post+'</html>'}
 function endOf(cc,a){let b=a+1;while(b<cc.kids.length&&cc.cum[b+1]-cc.cum[a]<=B.lim)b++;return b}
@@ -161,7 +161,7 @@ function idxFrac(cc,f){const t=f*cc.cum[cc.kids.length];let a=0;while(a<cc.kids.
 function idxFrag(cc,f){return cc.kids.findIndex(k=>k.includes('id="'+f+'"')||k.includes("id='"+f+"'")||k.includes('name="'+f+'"'))}
 async function show(i,pos){i=Math.max(0,Math.min(B.sp.length-1,i));const my=++tok;
  if(B.cci!==i){let c;try{c=await build(i)}catch(e){c={hs:'<head></head>',ho:'<html>',pre:'<body>',post:'</body>',kids:['<p>이 챕터를 불러오지 못했어</p>'],cum:[0,10]}}
-  if(my!=tok)return;B.cc=c;B.cci=i;B.pl=new Set();stopSnd(1)}
+  if(my!=tok)return;B.cc=c;B.cci=i}
  const cc=B.cc;let a=0,wp=0;
  if(typeof pos=='number')a=idxFrac(cc,pos);
  else if(pos==='__end'){const n=cc.kids.length;let k=n-1;while(k>0&&cc.cum[n]-cc.cum[k-1]<=B.lim)k--;showWin(i,k,'end');return}
@@ -173,6 +173,20 @@ function showWin(i,a,wp,keep,fb){B.i=i;B.a=a;B.wl=B.lim;B.b=fb||endOf(B.cc,a);B.
 fr.onload=()=>{if(!B||B.i==null)return;const d=fr.contentDocument;if(!d||!d.body)return;hook(d);layout()};
 function sizeFr(){const vw=document.documentElement.clientWidth,w=Math.min(vw,980);
  fr.style.maxWidth='none';fr.style.transform='none';fr.style.width=w+'px';fr.style.left=Math.floor((vw-w)/2)+'px'}
+function pgCss(W,H){const th=TH[S.th];
+ const side=Math.round(W*(3+(6-S.w)*3.5)/100),T=10+S.tm*10,Bm=10+S.bm*10,px=14+(S.sz-1)*2,lh=(1.3+(S.ls-1)*.15).toFixed(2);
+ let pl=side+S.ml*8,pr=side+S.mr*8;if(pl+pr>W-200){const k=(W-200)/(pl+pr);pl=Math.floor(pl*k);pr=Math.floor(pr*k)}
+ const els='body,body p,body div,body span,body li,body h1,body h2,body h3,body h4,body h5,body h6,body td,body th,body blockquote,body em,body strong,body b,body i';
+ const css=(FU?'@font-face{font-family:"RIDIBatang";src:url('+FU+')}':'')+
+ 'html{touch-action:none!important;overscroll-behavior:none!important;overflow:hidden!important;height:100%!important;width:100%!important;margin:0!important;padding:0!important;background:'+th[0]+'!important}'+
+ 'body{margin:0!important;height:100%!important;width:auto!important;max-width:none!important;padding:'+T+'px '+pr+'px '+Bm+'px '+pl+'px!important;column-width:'+(W-pl-pr)+'px!important;column-gap:'+(pl+pr)+'px!important;column-fill:auto!important;background:'+th[0]+'!important;font-size:'+px+'px!important;overflow:visible!important;position:static!important;box-sizing:border-box!important}'+
+ (S.keep?'':els.split(',').map(x=>x+':not(.lk):not(.lk *)').join(',')+'{color:'+th[1]+'!important}:where(.lk){color:var(--lkc,#1b1b1b)}')+
+ (S.font=='orig'?'':els+'{font-family:'+FF[S.font]+'!important}')+
+ 'body,body p,body div,body li,body blockquote{line-height:'+lh+'!important}'+
+ 'body p{margin-top:0!important;margin-bottom:'+(S.ps*.3).toFixed(1)+'em!important}'+
+ (S.al=='orig'?'':'body p,body div{text-align:'+S.al+'!important}')+
+ 'img,svg,video{max-width:100%!important;max-height:'+(H-T-Bm)+'px!important;object-fit:contain;break-inside:avoid}a{color:inherit}';
+ return{css,pl,pr,T,Bm}}
 function layout(){
  const d=fr.contentDocument;if(!d||!d.body)return;sizeFr();const th=TH[S.th],W=fr.clientWidth,H=fr.clientHeight;
  const side=Math.round(W*(3+(6-S.w)*3.5)/100),T=10+S.tm*10,Bm=10+S.bm*10,px=14+(S.sz-1)*2,lh=(1.3+(S.ls-1)*.15).toFixed(2);
@@ -193,15 +207,28 @@ function layout(){
  const sc=d.scrollingElement;sc.scrollLeft=0;B.W=W;B.n=Math.max(1,Math.round((sc.scrollWidth+pr)/W));
  B.maxP=Math.max(6,Math.min(40,Math.floor(12000/W)));
  if(B.n>B.maxP&&B.b-B.a>1&&B.shr<5){B.shr++;B.lim=Math.max(200,Math.floor(B.lim*B.maxP/B.n*.85));showWin(B.i,B.a,B.pos,1);return}
- B.shr=0;if(B.n<B.maxP*.6&&B.b<B.cc.kids.length)B.lim=Math.min(20000,Math.floor(B.lim*B.maxP/B.n*.8));
+ B.shr=0;if(B.b<B.cc.kids.length||!B.cc.cpp)B.cc.cpp=(B.cc.cum[B.b]-B.cc.cum[B.a])/B.n;if(B.n<B.maxP*.6&&B.b<B.cc.kids.length)B.lim=Math.min(20000,Math.floor(B.lim*B.maxP/B.n*.8));
  let pg=B.pg||0;
  if(typeof B.pos=='number')pg=Math.min(B.n-1,Math.floor(B.pos*B.n+1e-6));
  else if(B.pos=='end')pg=B.n-1;
  else if(typeof B.pos=='string'){const el=d.getElementById(B.pos);if(el)pg=Math.max(0,Math.min(B.n-1,Math.floor((el.getBoundingClientRect().left+sc.scrollLeft)/W)))}
- B.pos=undefined;goto(pg,1);
+ B.pos=undefined;goto(pg,1);clearTimeout(B.mtm);B.mtm=setTimeout(measure,500);
  if(!B.settled){B.settled=1;Promise.all([...d.images].map(im=>im.complete||new Promise(r=>{im.onload=im.onerror=r})).concat(d.fonts?[d.fonts.ready]:[])).then(()=>{if(fr.contentDocument===d)apply()})}}
+const sigS=()=>[fr.clientWidth,fr.clientHeight,S.sz,S.ls,S.ps,S.w,S.ml,S.mr,S.tm,S.bm,S.font,S.al,S.keep,S.th,FU?1:0].join('|');
+function measure(){const cc=B&&B.cc;if(!cc||B.i==null)return;const sg=sigS();if(cc.msr===sg)return;cc.msr=sg;
+ const W=fr.clientWidth,H=fr.clientHeight,f=document.createElement('iframe');f.setAttribute('sandbox','allow-same-origin');
+ f.style.cssText='position:fixed;left:0;top:0;width:'+W+'px;height:'+H+'px;border:0;visibility:hidden;pointer-events:none;z-index:-1';
+ f.onload=async()=>{try{const d=f.contentDocument,g=pgCss(W,H),st=d.createElement('style');st.textContent=g.css;d.head.appendChild(st);
+   await Promise.all([...d.images].map(im=>im.complete||new Promise(r=>{im.onload=im.onerror=r})).concat(d.fonts?[d.fonts.ready]:[]));
+   let c=d.body;for(let k=0;k<cc.depth;k++)c=c.firstElementChild;if(!c)throw 0;
+   const nodes=[...c.childNodes],sc=d.scrollingElement,tp0=Math.max(1,Math.round((sc.scrollWidth+g.pr)/W)),kp=new Float32Array(cc.kids.length),span=Math.max(1,H-g.T-g.Bm);let last=0;
+   if(nodes.length!==cc.kids.length){const tt=cc.cum[cc.kids.length]||1;for(let k=0;k<kp.length;k++)kp[k]=cc.cum[k]/tt*tp0}else nodes.forEach((n,k)=>{let r;if(n.nodeType==1)r=n.getClientRects()[0];else{const q=d.createRange();q.selectNodeContents(n);r=q.getClientRects()[0]}
+    if(r){last=Math.floor((r.left+1)/W)+Math.min(1,Math.max(0,(r.top-g.T)/span))}kp[k]=last});
+   cc.kp=kp;cc.tp=Math.max(1,Math.round((sc.scrollWidth+g.pr)/W));cc.sg=sg}catch(e){cc.msr=null}
+  f.remove();if(B&&B.cc===cc&&B.i!=null)ui()};
+ f.srcdoc=winHtml(cc,0,cc.kids.length);document.body.appendChild(f)}
 function apply(){if(B&&B.n&&B.i!=null)B.pos=B.pg/B.n;layout()}
-function goto(p,ns){const d=fr.contentDocument;B.pg=p;d.scrollingElement.scrollLeft=p*B.W;ui();if(!ns)save();snd()}
+function goto(p,ns){const d=fr.contentDocument;B.pg=p;d.scrollingElement.scrollLeft=p*B.W;ui();if(!ns)save()}
 function next(){if(B.pg<B.n-1)goto(B.pg+1);else if(B.b<B.cc.kids.length)showWin(B.i,B.b,0);else if(B.i<B.sp.length-1)show(B.i+1,0)}
 function prev(){if(B.pg>0){goto(B.pg-1);return}
  if(B.a>0&&B.cc.cum[B.a]>0){const cc=B.cc,e=B.a;let k=e-1;while(k>0&&cc.cum[e]-cc.cum[k-1]<=B.lim)k--;showWin(B.i,k,'end',0,e);return}
@@ -209,24 +236,20 @@ function prev(){if(B.pg>0){goto(B.pg-1);return}
 function save(){LS.s('luan.pos.'+B.key,JSON.stringify({i:B.i,a:B.a,f:B.pg/B.n,l:B.wl}));LS.s('luan.last',B.key);LS.s('luan.rt.'+B.key,Date.now())}
 function chTitle(){const h=B.sp[B.i],e=B.toc.find(x=>x.h==h);return e?e.t:'챕터 '+(B.i+1)+'/'+B.sp.length}
 function ui(){const cc=B.cc,t=cc.cum[cc.kids.length]||1,w=Math.min(1,(cc.cum[B.a]+(B.pg/B.n)*(cc.cum[B.b]-cc.cum[B.a]))/t);
- $('#sl').value=Math.round(w*1000);$('#inf').textContent=chTitle()+' · '+Math.round(w*100)+'%'}
+ $('#sl').value=Math.round(w*1000);const cp=cc.cpp||0,ex=cc.kp&&cc.sg===sigS(),tp=ex?cc.tp:(cp?Math.max(1,Math.round(t/cp)):B.n),cu=ex?Math.min(tp,Math.floor(cc.kp[B.a]+.5)+B.pg+1):(cp?Math.min(tp,Math.floor(cc.cum[B.a]/cp)+B.pg+1):B.pg+1);$('#inf').textContent=chTitle()+' · '+cu+' / '+tp+'쪽'}
 $('#sl').onchange=e=>show(B.i,Math.min(.999,e.target.value/1000));
 const sel=d=>((d.getSelection()||'')+'').trim();
 function hook(d){
- ['keydown','wheel','pointerdown','pointerup','pointercancel'].forEach(t=>d.addEventListener(t,evl,true));
  const sc0=d.scrollingElement;d.addEventListener('scroll',()=>{if(!B||B.W==null||B.pg==null)return;const x=B.pg*B.W;if(Math.abs(sc0.scrollLeft-x)>1||sc0.scrollTop!==0){sc0.scrollLeft=x;sc0.scrollTop=0}});
- d.addEventListener('click',e=>{if(S.kt)return;fsTry();if(openP()){closeP();return}
+ d.addEventListener('click',e=>{fsTry();if(openP()){closeP();return}
   const a=e.target.closest&&e.target.closest('a[href]');
   if(a){e.preventDefault();const h=a.getAttribute('href')||'';
    if(h[0]=='#'){const f=h.slice(1);if(d.getElementById(f)){B.pos=f;layout()}else show(B.i,f)}else if(!/^(https?|mailto):/i.test(h)){const i=B.sp.indexOf(res(B.sp[B.i],h));if(i>=0)show(i,h.split('#')[1]||0)}return}
-  const sp=e.target.closest&&e.target.closest('.speak,.neon-text'),ca=sp&&(sp.querySelector('audio[data-lsrc]')||(sp.closest('.speak')&&sp.closest('.speak').querySelector('audio[data-lsrc]')));
-  if(ca){clip(ca.getAttribute('data-lsrc'));return}
   if(sel(d))return;const x=e.clientX/fr.clientWidth;x>=.3&&x<=.7?document.body.classList.toggle('show'):next()});
  let tx=0;d.addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
- d.addEventListener('touchend',e=>{if(S.kt)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>60&&!sel(d))if(dx<0)next()},{passive:true});
+ d.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>60&&!sel(d))if(dx<0)next()},{passive:true});
  d.addEventListener('selectionchange',()=>{const t=sel(d);if(t)LSel=t});d.addEventListener('keydown',key)}
 function key(e){if(!B||e.ctrlKey||e.metaKey||e.altKey)return;
- if(S.kt)return;
  if($('#rd').style.display!='block')return;
  const k=e.key;
  if(openP()){if(/^(Enter|Escape)$/.test(k)){closeP();e.preventDefault()}return}
@@ -234,33 +257,6 @@ function key(e){if(!B||e.ctrlKey||e.metaKey||e.altKey)return;
  else if(/^(ArrowLeft|ArrowUp|PageUp|MediaTrackPrevious)$/.test(k)){prev();e.preventDefault()}
  else if(/^(Enter|MediaPlayPause|Escape)$/.test(k)){document.body.classList.toggle('show');e.preventDefault()}}
 addEventListener('keydown',key);addEventListener('resize',()=>{if(B&&B.i!=null&&$('#rd').style.display=='block')apply()});
-/* ---------- remote check ---------- */
-let EV=[],PD=null;
-function logEv(m){EV.push(m);if(EV.length>11)EV.shift();$('#evlog').textContent='리모컨 확인 중 — 버튼을 하나씩 눌러봐\n(끄려면 설정에서 체크 해제)\n'+EV.join('\n')}
-function evl(e){if(!S.kt)return;const t=e.type,xy=' x='+(e.clientX|0)+' y='+(e.clientY|0);
- if(t=='keydown')logEv('KEY    '+e.key+'  ('+e.code+')');
- else if(t=='wheel')logEv('WHEEL  dx='+(e.deltaX|0)+' dy='+(e.deltaY|0));
- else if(t=='pointerdown'){PD={x:e.clientX,y:e.clientY};logEv('DOWN   '+e.pointerType+xy)}
- else if(t=='pointercancel')logEv('CANCEL '+e.pointerType);
- else if(t=='pointerup'){let m='UP     '+e.pointerType+xy;if(PD){const dx=e.clientX-PD.x,dy=e.clientY-PD.y;if(Math.abs(dx)+Math.abs(dy)>30)m+='  SWIPE dx='+(dx|0)+' dy='+(dy|0)}logEv(m)}}
-['keydown','wheel','pointerdown','pointerup','pointercancel'].forEach(t=>document.addEventListener(t,evl,true));
-/* ---------- sound ---------- */
-let BG=null,BGp='',SFX=new Set(),CL={};
-function pauseBG(){if(BG)BG.pause()}
-function stopSnd(all){if(BG)BG.pause();BG=null;BGp='';if(all){SFX.forEach(a=>a.pause());SFX.clear();Object.values(CL).forEach(a=>a.pause());CL={}}}
-async function mk(path,loop){const u=await url(path);if(!u)return null;const a=new Audio(u);a.loop=!!loop;try{await a.play()}catch(e){}return a}
-async function bgm(path){if(BGp===path){if(BG&&BG.paused)BG.play().catch(()=>{});return}
- if(BG)BG.pause();BG=null;BGp=path;const a=await mk(path,true);if(a)a.volume=.6;if(BGp===path)BG=a;else if(a)a.pause()}
-async function clip(path){const o=CL[path];if(o&&!o.paused){o.pause();return}if(o){o.currentTime=0;o.play().catch(()=>{});return}
- const a=await mk(path,false);if(a)CL[path]=a}
-function snd(){if(!B||B.i==null||!S.snd||!B.cc)return;const d=fr.contentDocument;if(!d||!d.body)return;
- const sc=d.scrollingElement,W=B.W,col=e=>Math.floor((e.getBoundingClientRect().left+sc.scrollLeft)/W);
- if(B.cc.bgm){if([...d.querySelectorAll('.stop-audio-section')].some(e=>col(e)==B.pg))pauseBG();else bgm(B.cc.bgm)}
- for(const a of d.querySelectorAll('.audio-section audio[data-lsrc]')){if(a.getAttribute('data-lloop'))continue;
-  const an=a.closest('.audio-section'),r=an.getBoundingClientRect();if(!r.width&&!r.height)continue;if(col(an)!=B.pg)continue;
-  const path=a.getAttribute('data-lsrc'),key=B.i+'|'+path;if(B.pl.has(key))continue;B.pl.add(key);
-  mk(path,false).then(x=>{if(x){SFX.add(x);x.onended=()=>SFX.delete(x)}})}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseBG();else if(B&&B.i!=null&&$('#rd').style.display=='block')snd()});
 /* ---------- panels ---------- */
 const openP=()=>[...document.querySelectorAll('.pn')].some(p=>p.style.display=='block');
 function closeP(){document.querySelectorAll('.pn').forEach(p=>p.style.display='none')}
@@ -276,16 +272,15 @@ function buildSet(){const p=$('#set');
  '<div class="rw"><span>리디바탕 폰트 파일(ttf/otf/woff)</span><button class="sm" id="fb">불러오기</button><input type="file" id="ff" accept=".ttf,.otf,.woff,.woff2" hidden></div>'+
  ROWS.map(r=>'<div class="rw"><b>'+r[1]+'<small id="v'+r[0]+'"></small></b><div class="st"><button data-k="'+r[0]+'" data-d="-1">−</button><button data-k="'+r[0]+'" data-d="1">+</button></div></div>').join('')+
  '<div class="rw"><b>문단 정렬</b><select id="al"><option value="orig">원본</option><option value="justify">양쪽 정렬</option><option value="left">왼쪽 정렬</option></select></div>'+
- '<div class="rw"><b>책 글자색 유지</b><input type="checkbox" id="kp"></div>'+
- '<div class="rw"><b>리모컨 버튼 확인<small>켜고 리모컨 버튼을 눌러봐</small></b><input type="checkbox" id="kt"></div>';
+ '<div class="rw"><b>책 글자색 유지</b><input type="checkbox" id="kp"></div>';
  const sync=()=>{p.querySelectorAll('#ths i').forEach(i=>i.classList.toggle('on',+i.dataset.i==S.th));
   ROWS.forEach(r=>{$('#v'+r[0]).textContent=S[r[0]];p.querySelectorAll('[data-k='+r[0]+']').forEach(b=>b.disabled=S[r[0]]+ +b.dataset.d<r[2]||S[r[0]]+ +b.dataset.d>r[3])});
-  $('#ft').value=S.font;$('#al').value=S.al;$('#kp').checked=!!S.keep;$('#kt').checked=!!S.kt;LS.s('luan.set',JSON.stringify(S));skin()};
+  $('#ft').value=S.font;$('#al').value=S.al;$('#kp').checked=!!S.keep;LS.s('luan.set',JSON.stringify(S));skin()};
  const ch=()=>{sync();if(B&&B.i!=null)apply()};
  p.querySelectorAll('#ths i').forEach(i=>i.onclick=()=>{S.th=+i.dataset.i;ch()});
  p.querySelectorAll('.st button').forEach(b=>b.onclick=()=>{S[b.dataset.k]+= +b.dataset.d;ch()});
  $('#br').oninput=e=>{S.br=+e.target.value;sync()};$('#ft').onchange=e=>{S.font=e.target.value;ch()};
- $('#al').onchange=e=>{S.al=e.target.value;ch()};$('#kt').onchange=e=>{S.kt=e.target.checked?1:0;sync();$('#evlog').style.display=S.kt?'block':'none';if(S.kt){EV=[];logEv('(여기에 리모컨 신호가 떠)')}};$('#kp').onchange=e=>{S.keep=e.target.checked?1:0;ch()};
+ $('#al').onchange=e=>{S.al=e.target.value;ch()};$('#kp').onchange=e=>{S.keep=e.target.checked?1:0;ch()};
  $('#fb').onclick=()=>$('#ff').click();
  $('#ff').onchange=async e=>{const f=e.target.files[0];if(!f)return;dbs('font',f);setFont(f);S.font='ridi';ch()};sync()}
 function setFont(f){if(FU)URL.revokeObjectURL(FU);FU=URL.createObjectURL(f)}
@@ -305,7 +300,6 @@ const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function reload(){B.cci=-1;show(B.i,{a:B.a,f:B.pg/B.n})}
 /* ---------- wiring ---------- */
 $('#bs').onclick=()=>pop('#set');$('#bt').onclick=()=>pop('#toc');$('#by').onclick=()=>{buildTy();pop('#ty')};
-$('#bm').textContent=S.snd?'🔊':'🔇';$('#bm').onclick=()=>{S.snd=S.snd?0:1;saveS();$('#bm').textContent=S.snd?'🔊':'🔇';if(!S.snd)stopSnd(1);else snd()};
 $('#bf').onclick=()=>{if(isFS()){S.fs=0;exitFS()}else{S.fs=1;enterFS()}LS.s('luan.set',JSON.stringify(S))};
 $('#bf').title='전체화면';document.addEventListener('pointerup',fsTry);
 const saveS=()=>LS.s('luan.set',JSON.stringify(S));
@@ -372,7 +366,7 @@ function resumePrompt(){const id=LS.g('luan.last'),m=SM[id],s=JSON.parse(LS.g('l
  $('#rst').textContent=m.title;$('#rsa').textContent=m.author||'';$('#rsw').textContent=rt(m)?ago(rt(m))+'에 읽었어':'';
  $('#rs').style.display='flex';$('#rsb').onclick=()=>{$('#rs').style.display='none';readBook(id,s)};$('#rsx').onclick=()=>$('#rs').style.display='none'}
 function startRead(i,p){$('#tt').textContent=B.title;$('#sh').style.display=$('#dt').style.display='none';$('#rd').style.display='block';B.i=null;show(i,p)}
-function showShelf(){stopSnd(1);closeP();document.body.classList.remove('show');$('#rd').style.display='none';$('#dt').style.display='none';$('#sh').style.display='flex';renderShelf()}
+function showShelf(){closeP();document.body.classList.remove('show');$('#rd').style.display='none';$('#dt').style.display='none';$('#sh').style.display='flex';renderShelf()}
 $('#bo').onclick=showShelf;$('#dtb').onclick=()=>$('#dt').style.display='none';
 $('#sad').onclick=()=>$('#fm').click();
 $('#fm').onchange=async e=>{const l=[...e.target.files];e.target.value='';await addBooks(l)};
