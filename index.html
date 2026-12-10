@@ -54,7 +54,7 @@ button,select,input{font:inherit}
 #rsi{max-height:42vh;max-width:70%;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.5);margin-bottom:12px}
 #rst{font-weight:700;font-size:17px;line-height:1.35}#rsa{font-size:13px;opacity:.75;margin-top:2px}#rsw{font-size:12px;opacity:.6;margin:6px 0 14px}
 #rsc .b{display:block;width:100%}#rsx{background:none;border:0;color:#b9c8c4;font-size:14px;padding:12px;margin-top:4px}
-</style></head><body>
+#toc a.cur{background:#17385a;color:#fff;font-weight:700;box-shadow:inset 5px 0 0 #1e90ff}#toc a.cur::before{content:'▶ ';color:#1e90ff}</style></head><body>
 <div id="sh"><div id="sht"><b>내 책장</b><span id="shc"></span>
 <select id="sso"><option value="read">최근 읽은순</option><option value="recent">최근 다운로드순</option><option value="size">크기순</option><option value="author">작가 가나다순</option><option value="title">제목 가나다순</option></select>
 <select id="svw"><option value="card">카드보기</option><option value="list">리스트보기</option></select>
@@ -261,9 +261,13 @@ addEventListener('keydown',key);addEventListener('resize',()=>{if(B&&B.i!=null&&
 const openP=()=>[...document.querySelectorAll('.pn')].some(p=>p.style.display=='block');
 function closeP(){document.querySelectorAll('.pn').forEach(p=>p.style.display='none')}
 function pop(id){closeP();$(id).style.display='block'}
-function buildToc(){const t=$('#toc');t.innerHTML='<div class="rw"><b>목차</b><button class="sm" onclick="closeP()">닫기</button></div>';
+function buildToc(){TE=[];const t=$('#toc');t.innerHTML='<div class="rw"><b>목차</b><button class="sm" onclick="closeP()">닫기</button></div>';
  (B.toc.length?B.toc:B.sp.map((h,i)=>({t:'챕터 '+(i+1),h,l:0}))).forEach(x=>{const a=document.createElement('a');a.textContent=x.t;a.style.paddingLeft=20+x.l*18+'px';
-  a.onclick=()=>{const i=B.sp.indexOf(x.h);if(i>=0){closeP();show(i,x.f||0)}};t.appendChild(a)})}
+  a.onclick=()=>{const i=B.sp.indexOf(x.h);if(i>=0){closeP();show(i,x.f||0)}};t.appendChild(a);TE.push({x,el:a})})}
+let TE=[];
+function markToc(){TE.forEach(o=>o.el.classList.remove('cur'));if(!B||B.i==null)return;const h=B.sp[B.i],c=TE.filter(o=>o.x.h===h);if(!c.length)return;
+ let best=c[0];for(const o of c){if(!o.x.f)continue;const k=idxFrag(B.cc,o.x.f);if(k>=0&&k<=B.a)best=o}
+ best.el.classList.add('cur');best.el.scrollIntoView({block:'center'})}
 const ROWS=[['sz','글자 크기',1,10],['ls','줄 간격',1,8],['ps','문단 간격',0,8],['w','문단 너비',1,6],['ml','왼쪽 여백',0,10],['mr','오른쪽 여백',0,10],['tm','위쪽 여백',0,10],['bm','아래 여백',0,10]];
 function buildSet(){const p=$('#set');
  p.innerHTML='<div id="ths">'+TH.map((t,i)=>'<i data-i="'+i+'" style="background:'+t[0]+'"></i>').join('')+'</div>'+
@@ -299,7 +303,7 @@ function listTy(){$('#tl').innerHTML=B.ty.map((r,i)=>'<div class="rw"><span>'+es
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function reload(){B.cci=-1;show(B.i,{a:B.a,f:B.pg/B.n})}
 /* ---------- wiring ---------- */
-$('#bs').onclick=()=>pop('#set');$('#bt').onclick=()=>pop('#toc');$('#by').onclick=()=>{buildTy();pop('#ty')};
+$('#bs').onclick=()=>pop('#set');$('#bt').onclick=()=>{pop('#toc');markToc()};$('#by').onclick=()=>{buildTy();pop('#ty')};
 $('#bf').onclick=()=>{if(isFS()){S.fs=0;exitFS()}else{S.fs=1;enterFS()}LS.s('luan.set',JSON.stringify(S))};
 $('#bf').title='전체화면';document.addEventListener('pointerup',fsTry);
 const saveS=()=>LS.s('luan.set',JSON.stringify(S));
