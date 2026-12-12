@@ -67,7 +67,7 @@ button,select,input{font:inherit}
 <div id="rd"><iframe id="fr" sandbox="allow-same-origin"></iframe></div>
 <div id="dim"></div><div id="toast">한 번 더 누르면 종료돼</div>
 <div class="bar" id="tb"><button id="bo">📂</button><span id="tt"></span><button id="bf">⛶</button></div>
-<div class="bar" id="bb"><input type="range" id="sl" min="0" max="1000" value="0"><div id="inf"></div><div id="bbt"><button id="bt">목차</button><button id="bs">Aa 글씨</button><button id="by">오타수정</button></div></div>
+<div class="bar" id="bb"><input type="range" id="sl" min="0" max="1000" value="0"><div id="inf"></div><div id="bbt"><button id="bh">📚 책장</button><button id="bt">목차</button><button id="bs">Aa 글씨</button><button id="by">오타수정</button></div></div>
 <div class="pn" id="toc"></div>
 <div class="pn" id="set"></div>
 <div class="pn" id="ty"></div>
@@ -371,7 +371,7 @@ function resumePrompt(){const id=LS.g('luan.last'),m=SM[id],s=JSON.parse(LS.g('l
  $('#rs').style.display='flex';$('#rsb').onclick=()=>{$('#rs').style.display='none';readBook(id,s)};$('#rsx').onclick=()=>$('#rs').style.display='none'}
 function startRead(i,p){$('#tt').textContent=B.title;$('#sh').style.display=$('#dt').style.display='none';$('#rd').style.display='block';B.i=null;show(i,p)}
 function showShelf(){closeP();document.body.classList.remove('show');$('#rd').style.display='none';$('#dt').style.display='none';$('#sh').style.display='flex';renderShelf()}
-$('#bo').onclick=showShelf;$('#dtb').onclick=()=>$('#dt').style.display='none';
+$('#bo').onclick=$('#bh').onclick=showShelf;$('#dtb').onclick=()=>$('#dt').style.display='none';
 $('#sad').onclick=()=>$('#fm').click();
 $('#fm').onchange=async e=>{const l=[...e.target.files];e.target.value='';await addBooks(l)};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();addBooks([...e.dataTransfer.files])});
