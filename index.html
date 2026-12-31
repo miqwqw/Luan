@@ -243,6 +243,9 @@ function prev(){if(B.pg>0){goto(B.pg-1);return}
  if(B.a>0&&B.cc.cum[B.a]>0){const cc=B.cc,e=B.a;let k=e-1;while(k>0&&cc.cum[e]-cc.cum[k-1]<=B.lim)k--;showWin(B.i,k,'end',0,e);return}
  if(B.i>0)show(B.i-1,'__end')}
 function save(){LS.s('luan.pos.'+B.key,JSON.stringify({i:B.i,a:B.a,f:B.pg/B.n,l:B.wl}));LS.s('luan.last',B.key);LS.s('luan.rt.'+B.key,Date.now())}
+function saveNow(){if(!B||!B.key||B.i==null||!B.settled||B.pg==null||$('#rd').style.display!='block')return;
+ const j=JSON.stringify({i:B.i,a:B.a,f:B.pg/B.n,l:B.wl}),o=LS.g('luan.pos.'+B.key);
+ if(j===o||(!o&&!B.i&&!B.a&&!B.pg))return;save()}
 function chTitle(){const h=B.sp[B.i],e=B.toc.find(x=>x.h==h);return e?e.t:'챕터 '+(B.i+1)+'/'+B.sp.length}
 function ui(){const cc=B.cc,t=cc.cum[cc.kids.length]||1,w=Math.min(1,(cc.cum[B.a]+(B.pg/B.n)*(cc.cum[B.b]-cc.cum[B.a]))/t);
  $('#sl').value=Math.round(w*1000);const cp=cc.cpp||0,ex=cc.kp&&cc.sg===sigS(),tp=ex?cc.tp:(cp?Math.max(1,Math.round(t/cp)):B.n),cu=ex?Math.min(tp,Math.floor(cc.kp[B.a]+.5)+B.pg+1):(cp?Math.min(tp,Math.floor(cc.cum[B.a]/cp)+B.pg+1):B.pg+1);$('#inf').textContent=chTitle()+' · '+cu+' / '+tp+'쪽'}
@@ -379,8 +382,8 @@ function resumePrompt(){const id=LS.g('luan.last'),m=SM[id],s=JSON.parse(LS.g('l
  $('#rst').textContent=m.title;$('#rsa').textContent=m.author||'';$('#rsw').textContent=rt(m)?ago(rt(m))+'에 읽었어':'';
  $('#rs').style.display='flex';$('#rsb').onclick=()=>{$('#rs').style.display='none';readBook(id,s)};$('#rsx').onclick=()=>$('#rs').style.display='none'}
 function startRead(i,p){$('#tt').textContent=B.title;$('#sh').style.display=$('#dt').style.display='none';$('#rd').style.display='block';B.i=null;show(i,p)}
-function showShelf(){setSel(0);closeP();document.body.classList.remove('show');$('#rd').style.display='none';$('#dt').style.display='none';$('#sh').style.display='flex';renderShelf()}
-$('#bo').onclick=$('#bh').onclick=showShelf;$('#dtb').onclick=()=>$('#dt').style.display='none';
+function showShelf(){saveNow();setSel(0);closeP();document.body.classList.remove('show');$('#rd').style.display='none';$('#dt').style.display='none';$('#sh').style.display='flex';renderShelf()}
+$('#bo').onclick=$('#bh').onclick=showShelf;addEventListener('pagehide',saveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});$('#dtb').onclick=()=>$('#dt').style.display='none';
 $('#sad').onclick=()=>$('#fm').click();
 function updSel(){const n=SEL.size,all=Object.keys(SM).length;$('#sct').textContent=n+'권 선택';$('#sdel').disabled=!n;$('#sall').textContent=n&&n===all?'선택 해제':'전체 선택'}
 function setSel(on){selMode=on?1:0;SEL.clear();$('#sh').classList.toggle('selm',!!selMode);document.querySelectorAll('#shi .bk.sel').forEach(e=>e.classList.remove('sel'));updSel()}
